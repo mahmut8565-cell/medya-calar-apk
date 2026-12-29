@@ -18,12 +18,16 @@ jobs:
       - name: Flutter Kurulumu
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.24.0'
           channel: 'stable'
-      - name: Android Projesi Hazirla
+      - name: Projeyi Olustur ve Kodlari Aktar
         run: |
+          mkdir yedek
+          cp lib/main.dart yedek/main.dart
+          rm -rf lib
           flutter create --org com.mahmut.medyacalar .
-          flutter pub add audioplayers video_player file_picker path_provider shared_preferences permission_handler
+          cp yedek/main.dart lib/main.dart
+          rm -rf yedek
+          flutter pub add audioplayers video_player file_picker shared_preferences permission_handler
       - name: Izinleri Ekle
         run: |
           sed -i 's/<application/<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"\/><uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"\/><uses-permission android:name="android.permission.READ_MEDIA_AUDIO"\/><uses-permission android:name="android.permission.READ_MEDIA_VIDEO"\/><application/' android/app/src/main/AndroidManifest.xml
