@@ -43,15 +43,13 @@ class _AnaEkranState extends State<AnaEkran> {
   }
 
   Future<void> ekle() async {
-    final r = await FilePicker.pickFiles(type: FileType.media, allowMultiple: true);
-    if (r != null) {
-      setState(() {
-        for (var f in r.files) {
-          if (f.path != null && !liste.contains(f.path!)) liste.add(f.path!);
-        }
-      });
-      kaydet();
-    }
+    final r = await FilePicker.pickFiles(type: FileType.media);
+    setState(() {
+      for (var f in r) {
+        if (f.path != null && !liste.contains(f.path!)) liste.add(f.path!);
+      }
+    });
+    kaydet();
   }
 
   void adDegistir(String yol) {
