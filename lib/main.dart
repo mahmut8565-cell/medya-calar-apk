@@ -8,130 +8,85 @@ import 'package:video_player/video_player.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:permission_handler/permission_handler.dart';
 
-void main() {
-  runApp(const MedyaCalarApp());
-}
-
-class MedyaCalarApp extends StatelessWidget {
-  const MedyaCalarApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
+void main() => runApp(MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Medya Çalar',
-      theme: ThemeData.dark().copyWith(
-        primaryColor: Colors.deepPurple,
-        scaffoldBackgroundColor: const Color(0xFF121212),
-      ),
+      theme: ThemeData.dark(),
       home: const AnaEkran(),
-    );
-  }
-}
+    ));
 
 class AnaEkran extends StatefulWidget {
   const AnaEkran({super.key});
-
   @override
   State<AnaEkran> createState() => _AnaEkranState();
 }
 
 class _AnaEkranState extends State<AnaEkran> {
-  List<String> medyaYollari = [];
-  List<String> favoriler = [];
-  bool sadeceFavoriler = false;
-  Timer? uykuZamanlayici;
+  List<String> liste = [], favs = [];
+  bool sadeceFav = false;
+  Timer? sayac;
 
   @override
   void initState() {
     super.initState();
-    izinIsteVeYukle();
+    baslat();
   }
 
-  Future<void> izinIsteVeYukle() async {
-    await [
-      Permission.storage,
-      Permission.audio,
-      Permission.videos,
-    ].request();
-
-    final prefs = await SharedPreferences.getInstance();
+  Future<void> baslat() async {
+    await [Permission.storage, Permission.audio, Permission.videos].request();
+    final p = await SharedPreferences.getInstance();
     setState(() {
-      medyaYollari = prefs.getStringList('medyalar') ?? [];
-      favoriler = prefs.getStringList('favoriler') ?? [];
+      liste = p.getStringList('liste') ?? [];
+      favs = p.getStringList('favs') ?? [];
     });
   }
 
-  Future<void> listeyiKaydet() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList('medyalar', medyaYollari);
-    await prefs.setStringList('favoriler', favoriler);
+  Future<void> kaydet() async {
+    final p = await SharedPreferences.getInstance();
+    await p.setStringList('liste', liste);
+    await p.setStringList('favs', favs);
   }
 
-  Future<void> dosyaSec() async {
-    final sonuc = await FilePicker.pickFiles(
-      type: FileType.media,
-      allowMultiple: true,
-    );
-
-    if (sonuc != null) {
+  Future<void> ekle() async {
+    final r = await FilePicker.platform.pickFiles(type: FileType.media, allowMultiple: true);
+    if (r != null) {
       setState(() {
-        for (var dosya in sonuc.files) {
-          if (dosya.path != null && !medyaYollari.contains(dosya.path!)) {
-            medyaYollari.add(dosya.path!);
-          }
+        for (var f in r.files) {
+          if (f.path != null && !liste.contains(f.path!)) liste.add(f.path!);
         }
       });
-      listeyiKaydet();
+      kaydet();
     }
   }
 
-  void isimDegistir(String eskiYol) {
-    File eskiDosya = File(eskiYol);
-    String klasor = eskiDosya.parent.path;
-    String dosyaAdi = eskiYol.split('/').last;
-    String uzanti = dosyaAdi.contains('.') ? '.${dosyaAdi.split('.').last}' : '';
-    String safIsim = dosyaAdi.replaceAll(uzanti, '');
-
-    TextEditingController kontrolcu = TextEditingController(text: safIsim);
-
+  void adDegistir(String yol) {
+    final f = File(yol);
+    final ad = yol.split('/').last;
+    final uz = ad.contains('.') ? '.${ad.split('.').last}' : '';
+    final c = TextEditingController(text: ad.replaceAll(uz, ''));
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (ctx) => AlertDialog(
         title: const Text('Adını Değiştir'),
-        content: TextField(
-          controller: kontrolcu,
-          decoration: const InputDecoration(hintText: 'Yeni isim yazın'),
-        ),
+        content: TextField(controller: c),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('İptal'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('İptal')),
           ElevatedButton(
             onPressed: () async {
-              if (kontrolcu.text.trim().isNotEmpty) {
-                String yeniYol = '$klasor/${kontrolcu.text.trim()}$uzanti';
+              if (c.text.trim().isNotEmpty) {
+                final yeni = '${f.parent.path}/${c.text.trim()}$uz';
                 try {
-                  await eskiDosya.rename(yeniYol);
+                  await f.rename(yeni);
                   setState(() {
-                    int anaIndex = medyaYollari.indexOf(eskiYol);
-                    if (anaIndex != -1) medyaYollari[anaIndex] = yeniYol;
-                    if (favoriler.contains(eskiYol)) {
-                      favoriler.remove(eskiYol);
-                      favoriler.add(yeniYol);
+                    liste[liste.indexOf(yol)] = yeni;
+                    if (favs.contains(yol)) {
+                      favs.remove(yol);
+                      favs.add(yeni);
                     }
                   });
-                  listeyiKaydet();
-                } catch (e) {
-                  if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Dosya adı değiştirilemedi.')),
-                    );
-                  }
-                }
+                  kaydet();
+                } catch (_) {}
               }
-              if (mounted) Navigator.pop(context);
+              if (ctx.mounted) Navigator.pop(ctx);
             },
             child: const Text('Kaydet'),
           ),
@@ -140,176 +95,193 @@ class _AnaEkranState extends State<AnaEkran> {
     );
   }
 
-  void uykuSayaciAyarla() {
+  void zamanlayici() {
     showDialog(
       context: context,
-      builder: (context) => SimpleDialog(
-        title: const Text('Uyku Zamanlayıcısı (Kapanma Süresi)'),
-        children: [10, 20, 30, 45, 60].map((dakika) {
-          return SimpleDialogOption(
-            onPressed: () {
-              uykuZamanlayici?.cancel();
-              uykuZamanlayici = Timer(Duration(minutes: dakika), () {
-                SystemNavigator.pop();
-              });
-              Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('$dakika dakika sonra uygulama kapanacak.')),
-              );
-            },
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text('$dakika Dakika Sonra Kapat'),
-            ),
-          );
-        }).toList(),
+      builder: (ctx) => SimpleDialog(
+        title: const Text('Kapanma Saati (Dakika)'),
+        children: [10, 20, 30, 45, 60]
+            .map((dk) => SimpleDialogOption(
+                  onPressed: () {
+                    sayac?.cancel();
+                    sayac = Timer(Duration(minutes: dk), () => SystemNavigator.pop());
+                    Navigator.pop(ctx);
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$dk dk sonra kapanacak')));
+                  },
+                  child: Text('$dk Dakika'),
+                ))
+            .toList(),
       ),
     );
   }
 
-  bool videoMu(String yol) {
-    final u = yol.toLowerCase();
-    return u.endsWith('.mp4') || u.endsWith('.mkv') || u.endsWith('.avi') || u.endsWith('.mov');
-  }
+  bool vidMi(String y) => ['.mp4', '.mkv', '.avi', '.mov'].any((e) => y.toLowerCase().endsWith(e));
 
   @override
   Widget build(BuildContext context) {
-    List<String> gosterilecekListe = sadeceFavoriler
-        ? medyaYollari.where((yol) => favoriler.contains(yol)).toList()
-        : medyaYollari;
-
+    final goster = sadeceFav ? liste.where((y) => favs.contains(y)).toList() : liste;
     return Scaffold(
       appBar: AppBar(
-        title: Text(sadeceFavoriler ? 'Favorilerim' : 'Müzik & Video Çalar'),
+        title: Text(sadeceFav ? 'Favorilerim' : 'Medya Çalar'),
         actions: [
+          IconButton(icon: const Icon(Icons.timer), onPressed: zamanlayici),
           IconButton(
-            icon: const Icon(Icons.timer),
-            tooltip: 'Kapanma Saati',
-            onPressed: uykuSayaciAyarla,
-          ),
-          IconButton(
-            icon: Icon(sadeceFavoriler ? Icons.favorite : Icons.favorite_border, color: Colors.red),
-            tooltip: 'Favorileri Göster',
-            onPressed: () => setState(() => sadeceFavoriler = !sadeceFavoriler),
+            icon: Icon(sadeceFav ? Icons.favorite : Icons.favorite_border, color: Colors.red),
+            onPressed: () => setState(() => sadeceFav = !sadeceFav),
           ),
         ],
       ),
-      body: gosterilecekListe.isEmpty
-          ? const Center(
-              child: Text(
-                'Henüz dosya yok.\nSağ alttaki + butonuna basıp müzik veya video ekle!',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 16, color: Colors.grey),
-              ),
-            )
+      body: goster.isEmpty
+          ? const Center(child: Text('Sağ alttan + butonuna basıp müzik veya video ekle'))
           : ListView.builder(
-              itemCount: gosterilecekListe.length,
-              itemBuilder: (context, index) {
-                String yol = gosterilecekListe[index];
-                String ad = yol.split('/').last;
-                bool fav = favoriler.contains(yol);
-                bool isVid = videoMu(yol);
-
-                return Card(
-                  margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  child: ListTile(
-                    leading: Icon(
-                      isVid ? Icons.video_library : Icons.music_note,
-                      color: isVid ? Colors.orange : Colors.blueAccent,
-                      size: 32,
+              itemCount: goster.length,
+              itemBuilder: (_, i) {
+                final y = goster[i];
+                final fav = favs.contains(y);
+                return ListTile(
+                  leading: Icon(vidMi(y) ? Icons.movie : Icons.music_note),
+                  title: Text(y.split('/').last, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    IconButton(
+                      icon: Icon(fav ? Icons.favorite : Icons.favorite_border, color: Colors.red),
+                      onPressed: () {
+                        setState(() => fav ? favs.remove(y) : favs.add(y));
+                        kaydet();
+                      },
                     ),
-                    title: Text(ad, maxLines: 1, overflow: TextOverflow.ellipsis),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          icon: Icon(fav ? Icons.favorite : Icons.favorite_border, color: Colors.red),
-                          onPressed: () {
-                            setState(() {
-                              fav ? favoriler.remove(yol) : favoriler.add(yol);
-                            });
-                            listeyiKaydet();
-                          },
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.edit),
-                          onPressed: () => isimDegistir(yol),
-                        ),
-                      ],
-                    ),
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => isVid
-                              ? VideoOynaticiEkrani(dosyaYolu: yol)
-                              : MuzikOynaticiEkrani(dosyaYolu: yol),
-                        ),
-                      );
-                    },
+                    IconButton(icon: const Icon(Icons.edit), onPressed: () => adDegistir(y)),
+                  ]),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => vidMi(y) ? VidEkran(yol: y) : SesEkran(yol: y)),
                   ),
                 );
               },
             ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: dosyaSec,
-        icon: const Icon(Icons.add),
-        label: const Text('Medya Ekle'),
-      ),
+      floatingActionButton: FloatingActionButton(onPressed: ekle, child: const Icon(Icons.add)),
     );
   }
 }
 
-class MuzikOynaticiEkrani extends StatefulWidget {
-  final String dosyaYolu;
-  const MuzikOynaticiEkrani({super.key, required this.dosyaYolu});
-
+class SesEkran extends StatefulWidget {
+  final String yol;
+  const SesEkran({super.key, required this.yol});
   @override
-  State<MuzikOynaticiEkrani> createState() => _MuzikOynaticiEkraniState();
+  State<SesEkran> createState() => _SesEkranState();
 }
 
-class _MuzikOynaticiEkraniState extends State<MuzikOynaticiEkrani> {
-  final AudioPlayer oynatici = AudioPlayer();
-  bool oynuyor = false;
-  Duration toplamSure = Duration.zero;
-  Duration suankiKonum = Duration.zero;
-  RangeValues kirpmaAraligi = const RangeValues(0, 100);
-  bool kirpmaAktif = false;
+class _SesEkranState extends State<SesEkran> {
+  final p = AudioPlayer();
+  bool caliyor = true;
+  Duration top = Duration.zero, kon = Duration.zero;
+  RangeValues kirp = const RangeValues(0, 1);
+  bool kirpAktif = false;
 
   @override
   void initState() {
     super.initState();
-    oynatici.setSourceDeviceFile(widget.dosyaYolu);
-    oynatici.resume();
-    oynuyor = true;
-
-    oynatici.onDurationChanged.listen((d) {
-      setState(() {
-        toplamSure = d;
-        kirpmaAraligi = RangeValues(0, d.inSeconds.toDouble());
-      });
-    });
-
-    oynatici.onPositionChanged.listen((p) {
-      setState(() => suankiKonum = p);
-      if (kirpmaAktif && p.inSeconds >= kirpmaAraligi.end) {
-        oynatici.seek(Duration(seconds: kirpmaAraligi.start.toInt()));
-      }
+    p.setSourceDeviceFile(widget.yol);
+    p.resume();
+    p.onDurationChanged.listen((d) => setState(() {
+          top = d;
+          kirp = RangeValues(0, d.inSeconds.toDouble().clamp(1, 99999));
+        }));
+    p.onPositionChanged.listen((c) {
+      setState(() => kon = c);
+      if (kirpAktif && c.inSeconds >= kirp.end) p.seek(Duration(seconds: kirp.start.toInt()));
     });
   }
 
   @override
   void dispose() {
-    oynatici.dispose();
+    p.dispose();
     super.dispose();
-  }
-
-  String sureFormatla(Duration d) {
-    String ikiHane(int n) => n.toString().padLeft(2, '0');
-    String dk = ikiHane(d.inMinutes.remainder(60));
-    String sn = ikiHane(d.inSeconds.remainder(60));
-    return '$dk:$sn';
   }
 
   @override
   Widget build(BuildContext context) {
+    final max = top.inSeconds.toDouble() > 0 ? top.inSeconds.toDouble() : 1.0;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Müzik Çalar & Kırpıcı')),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Text(widget.yol.split('/').last, textAlign: TextAlign.center),
+          Slider(
+            max: max,
+            value: kon.inSeconds.toDouble().clamp(0, max),
+            onChanged: (v) => p.seek(Duration(seconds: v.toInt())),
+          ),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            IconButton(icon: const Icon(Icons.replay_10), onPressed: () => p.seek(Duration(seconds: (kon.inSeconds - 10).clamp(0, max.toInt())))),
+            IconButton(
+              iconSize: 56,
+              icon: Icon(caliyor ? Icons.pause_circle : Icons.play_circle),
+              onPressed: () {
+                caliyor ? p.pause() : p.resume();
+                setState(() => caliyor = !caliyor);
+              },
+            ),
+            IconButton(icon: const Icon(Icons.forward_10), onPressed: () => p.seek(Duration(seconds: (kon.inSeconds + 10).clamp(0, max.toInt())))),
+          ]),
+          SwitchListTile(
+            title: Text('Kırpma Çal (${kirp.start.toInt()}s - ${kirp.end.toInt()}s)'),
+            value: kirpAktif,
+            onChanged: (v) {
+              setState(() => kirpAktif = v);
+              if (v) p.seek(Duration(seconds: kirp.start.toInt()));
+            },
+          ),
+          RangeSlider(
+            max: max,
+            values: RangeValues(kirp.start.clamp(0, max), kirp.end.clamp(0, max)),
+            onChanged: (v) => setState(() => kirp = v),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+class VidEkran extends StatefulWidget {
+  final String yol;
+  const VidEkran({super.key, required this.yol});
+  @override
+  State<VidEkran> createState() => _VidEkranState();
+}
+
+class _VidEkranState extends State<VidEkran> {
+  late VideoPlayerController c;
+  @override
+  void initState() {
+    super.initState();
+    c = VideoPlayerController.file(File(widget.yol))..initialize().then((_) => setState(() => c.play()));
+  }
+
+  @override
+  void dispose() {
+    c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.yol.split('/').last)),
+      body: Center(
+        child: c.value.isInitialized
+            ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                AspectRatio(aspectRatio: c.value.aspectRatio, child: VideoPlayer(c)),
+                VideoProgressIndicator(c, allowScrubbing: true),
+                Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  IconButton(icon: const Icon(Icons.replay_10), onPressed: () => c.seekTo(c.value.position - const Duration(seconds: 10))),
+                  IconButton(
+                    iconSize: 48,
+                    icon: Icon(c.value.isPlaying ? Icons.pause : Icons.play_arrow),
+                    onPressed: () => setState(() => c.value.isPlaying ? c.pause() : c.play()),
+                  ),
+                  IconButton(icon: const Icon(Icons.forward_10), onPressed: () => c.seekTo(c.value.position + const Duration(seconds: 10))),
+                ]),
+              ])
+            : const CircularProgressIndicator(),
+      ),
