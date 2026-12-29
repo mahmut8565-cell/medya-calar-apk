@@ -19,14 +19,14 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
-      - name: Projeyi Olustur ve Kodlari Aktar
+      - name: Projeyi Hazirla
         run: |
-          mkdir yedek
-          cp lib/main.dart yedek/main.dart
-          rm -rf lib
-          flutter create --org com.mahmut.medyacalar .
-          cp yedek/main.dart lib/main.dart
-          rm -rf yedek
+          mkdir gecici_proje
+          cd gecici_proje
+          flutter create --org com.mahmut.medyacalar medyacalar
+          cp -r medyacalar/* ..
+          cd ..
+          rm -rf gecici_proje
           flutter pub add audioplayers video_player file_picker shared_preferences permission_handler
       - name: Izinleri Ekle
         run: |
