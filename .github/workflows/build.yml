@@ -32,7 +32,7 @@ jobs:
           cp -f yedek/main.dart lib/main.dart
           rm -rf yedek
           flutter pub add audioplayers video_player file_picker shared_preferences permission_handler
-      - name: Izinleri Ekle
+      - name: Izinleri ve SDK 37 Ayarini Ekle
         run: |
           python3 -c '
           p = "android/app/src/main/AndroidManifest.xml"
@@ -44,6 +44,12 @@ jobs:
           """
           s = s.replace("<application", perms + "<application", 1)
           open(p, "w").write(s)
+
+          import os
+          g = "android/app/build.gradle.kts" if os.path.exists("android/app/build.gradle.kts") else "android/app/build.gradle"
+          gs = open(g).read()
+          gs = gs.replace("flutter.compileSdkVersion", "37")
+          open(g, "w").write(gs)
           '
       - name: APK Derle
         run: flutter build apk --release
