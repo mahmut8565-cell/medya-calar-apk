@@ -69,7 +69,7 @@ class _AnaEkranState extends State<AnaEkran> {
   }
 
   Future<void> dosyaSec() async {
-    FilePickerResult? sonuc = await FilePicker.platform.pickFiles(
+    final sonuc = await FilePicker.pickFiles(
       type: FileType.media,
       allowMultiple: true,
     );
@@ -312,3 +312,4 @@ class _MuzikOynaticiEkraniState extends State<MuzikOynaticiEkrani> {
   }
 
   @override
+  Widget build(BuildContext context) {
