@@ -8,11 +8,7 @@ import 'package:video_player/video_player.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:permission_handler/permission_handler.dart';
 
-void main() => runApp(MaterialApp(
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData.dark(),
-      home: const AnaEkran(),
-    ));
+void main() => runApp(MaterialApp(debugShowCheckedModeBanner: false, theme: ThemeData.dark(), home: const AnaEkran()));
 
 class AnaEkran extends StatefulWidget {
   const AnaEkran({super.key});
@@ -47,7 +43,7 @@ class _AnaEkranState extends State<AnaEkran> {
   }
 
   Future<void> ekle() async {
-    final r = await FilePicker.platform.pickFiles(type: FileType.media, allowMultiple: true);
+    final r = await FilePicker.pickFiles(type: FileType.media, allowMultiple: true);
     if (r != null) {
       setState(() {
         for (var f in r.files) {
@@ -125,10 +121,7 @@ class _AnaEkranState extends State<AnaEkran> {
         title: Text(sadeceFav ? 'Favorilerim' : 'Medya Çalar'),
         actions: [
           IconButton(icon: const Icon(Icons.timer), onPressed: zamanlayici),
-          IconButton(
-            icon: Icon(sadeceFav ? Icons.favorite : Icons.favorite_border, color: Colors.red),
-            onPressed: () => setState(() => sadeceFav = !sadeceFav),
-          ),
+          IconButton(icon: Icon(sadeceFav ? Icons.favorite : Icons.favorite_border, color: Colors.red), onPressed: () => setState(() => sadeceFav = !sadeceFav)),
         ],
       ),
       body: goster.isEmpty
@@ -151,10 +144,7 @@ class _AnaEkranState extends State<AnaEkran> {
                     ),
                     IconButton(icon: const Icon(Icons.edit), onPressed: () => adDegistir(y)),
                   ]),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => vidMi(y) ? VidEkran(yol: y) : SesEkran(yol: y)),
-                  ),
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => vidMi(y) ? VidEkran(yol: y) : SesEkran(yol: y))),
                 );
               },
             ),
@@ -207,11 +197,7 @@ class _SesEkranState extends State<SesEkran> {
         padding: const EdgeInsets.all(16),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           Text(widget.yol.split('/').last, textAlign: TextAlign.center),
-          Slider(
-            max: max,
-            value: kon.inSeconds.toDouble().clamp(0, max),
-            onChanged: (v) => p.seek(Duration(seconds: v.toInt())),
-          ),
+          Slider(max: max, value: kon.inSeconds.toDouble().clamp(0, max), onChanged: (v) => p.seek(Duration(seconds: v.toInt()))),
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             IconButton(icon: const Icon(Icons.replay_10), onPressed: () => p.seek(Duration(seconds: (kon.inSeconds - 10).clamp(0, max.toInt())))),
             IconButton(
@@ -232,11 +218,7 @@ class _SesEkranState extends State<SesEkran> {
               if (v) p.seek(Duration(seconds: kirp.start.toInt()));
             },
           ),
-          RangeSlider(
-            max: max,
-            values: RangeValues(kirp.start.clamp(0, max), kirp.end.clamp(0, max)),
-            onChanged: (v) => setState(() => kirp = v),
-          ),
+          RangeSlider(max: max, values: RangeValues(kirp.start.clamp(0, max), kirp.end.clamp(0, max)), onChanged: (v) => setState(() => kirp = v)),
         ]),
       ),
     );
@@ -275,13 +257,12 @@ class _VidEkranState extends State<VidEkran> {
                 VideoProgressIndicator(c, allowScrubbing: true),
                 Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                   IconButton(icon: const Icon(Icons.replay_10), onPressed: () => c.seekTo(c.value.position - const Duration(seconds: 10))),
-                  IconButton(
-                    iconSize: 48,
-                    icon: Icon(c.value.isPlaying ? Icons.pause : Icons.play_arrow),
-                    onPressed: () => setState(() => c.value.isPlaying ? c.pause() : c.play()),
-                  ),
+                  IconButton(iconSize: 48, icon: Icon(c.value.isPlaying ? Icons.pause : Icons.play_arrow), onPressed: () => setState(() => c.value.isPlaying ? c.pause() : c.play())),
                   IconButton(icon: const Icon(Icons.forward_10), onPressed: () => c.seekTo(c.value.position + const Duration(seconds: 10))),
                 ]),
               ])
             : const CircularProgressIndicator(),
       ),
+    );
+  }
+}
