@@ -21,16 +21,30 @@ jobs:
           channel: 'stable'
       - name: Projeyi Hazirla
         run: |
-          mkdir gecici_proje
-          cd gecici_proje
+          mkdir yedek
+          cp lib/main.dart yedek/main.dart
+          mkdir gecici
+          cd gecici
           flutter create --org com.mahmut.medyacalar medyacalar
-          cp -r medyacalar/* ..
+          cp -rn medyacalar/* ..
           cd ..
-          rm -rf gecici_proje
+          rm -rf gecici
+          cp -f yedek/main.dart lib/main.dart
+          rm -rf yedek
           flutter pub add audioplayers video_player file_picker shared_preferences permission_handler
       - name: Izinleri Ekle
         run: |
-          sed -i 's/<application/<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"\/><uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"\/><uses-permission android:name="android.permission.READ_MEDIA_AUDIO"\/><uses-permission android:name="android.permission.READ_MEDIA_VIDEO"\/><application/' android/app/src/main/AndroidManifest.xml
+          python3 -c '
+          p = "android/app/src/main/AndroidManifest.xml"
+          s = open(p).read()
+          perms = """<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
+          <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>
+          <uses-permission android:name="android.permission.READ_MEDIA_AUDIO"/>
+          <uses-permission android:name="android.permission.READ_MEDIA_VIDEO"/>
+          """
+          s = s.replace("<application", perms + "<application", 1)
+          open(p, "w").write(s)
+          '
       - name: APK Derle
         run: flutter build apk --release
       - name: APK Yukle
